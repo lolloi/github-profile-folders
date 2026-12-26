@@ -6,7 +6,7 @@ branding:
   color: blue
 inputs:
   config:
-    description: Settings file in your profile repository
+    description: Settings file in your profile repository. If it is missing, one is written for you.
     default: folders.toml
   token:
     description: Used to read your public repositories
@@ -22,9 +22,14 @@ runs:
       run: python3 "$GITHUB_ACTION_PATH/folders.py" --config "$CONFIG"
     - name: Save them
       shell: bash
+      env:
+        CONFIG: ${{ inputs.config }}
       run: |
-        git add README.md profile-folders
+        git add --all -- ':(icase)README.md' profile-folders "$CONFIG"
         if git diff --cached --quiet; then echo "Nothing changed."; exit 0; fi
         git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
           commit -m "Update profile folders"
-        git push
+        if ! git push; then
+          echo "::error::Could not save the folders. The workflow needs 'permissions: contents: write'. If it has it, something else was pushed meanwhile: run it again."
+          exit 1
+        fi

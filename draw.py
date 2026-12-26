@@ -25,9 +25,11 @@ SANS = 'font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,s
 MONO = 'font-family="ui-monospace,Menlo,Consolas,monospace"'
 
 
-def _width(char):
+def _width(char, mono=False):
     if ord(char) > 0x2E80:
         return 1.05
+    if mono:
+        return 0.61
     if char in "ilI.,:;'|!jtfr-() ":
         return 0.36
     if char in "mwMW@%":
@@ -35,13 +37,13 @@ def _width(char):
     return 0.68 if char.isupper() else 0.6
 
 
-def fit(text, size, room):
+def fit(text, size, room, mono=False):
     """Shorten text to the room it has. SVG text never wraps."""
-    if sum(map(_width, text)) * size <= room:
+    if sum(_width(char, mono) for char in text) * size <= room:
         return text
-    out, used = "", 0.8 * size
+    out, used = "", (0.61 if mono else 0.8) * size
     for char in text:
-        used += _width(char) * size
+        used += _width(char, mono) * size
         if used > room:
             break
         out += char
@@ -52,12 +54,15 @@ def _dot(repo):
     return LANGUAGES.get(repo["language"], "#8c959f")
 
 
-def _count(n):
+def count(n):
     return f"{n} repositor{'y' if n == 1 else 'ies'}"
 
 
 def stars(n):
-    return str(n) if n < 1000 else f"{n / 1000:.1f}".removesuffix(".0") + "k"
+    for least, size, unit in ((999_950, 1_000_000, "M"), (1000, 1000, "k")):
+        if n >= least:
+            return f"{n / size:.1f}".removesuffix(".0") + unit
+    return str(n)
 
 
 def _svg(box, label, body, extra=""):
@@ -79,8 +84,8 @@ def _folders(name, colors, repos, dark):
     s += ('<path d="M8 86q-1-12 11-12h182q12 0 11 12l-8 80q-1 12-13 12H29q-12 0-13-12z" fill="url(#g)"/>'
           '<path d="M19 75.5h182" stroke="#fff" stroke-opacity=".5" stroke-width="1.5"/>'
           f'<text x="30" y="142" {SANS} font-size="21" font-weight="700" fill="#fff">{escape(fit(name, 21, 164))}</text>'
-          f'<text x="30" y="161" {SANS} font-size="12.5" font-weight="500" fill="#fff">{_count(len(repos))}</text>')
-    return _svg("0 -22 220 206", f"{name}: {_count(len(repos))}", s)
+          f'<text x="30" y="161" {SANS} font-size="12.5" font-weight="500" fill="#fff">{count(len(repos))}</text>')
+    return _svg("0 -22 220 206", f"{name}: {count(len(repos))}", s)
 
 
 def _cards(name, colors, repos, dark):
@@ -98,9 +103,9 @@ def _cards(name, colors, repos, dark):
               f'<text x="318" y="{y}" {SANS} font-size="13" fill="{soft}" text-anchor="end">'
               f'{escape(fit(repo["language"] or "", 13, 100))}</text>'
               f'<text x="382" y="{y}" {SANS} font-size="13" fill="{soft}" text-anchor="end">★ {stars(repo["stars"])}</text>')
-    more = f"+ {len(repos) - 3} more" if len(repos) > 3 else _count(len(repos))
+    more = f"+ {len(repos) - 3} more" if len(repos) > 3 else count(len(repos))
     s += f'<text x="16" y="160" {SANS} font-size="13" fill="{soft}">{more}</text>'
-    return _svg("0 0 400 176", f"{name}: {_count(len(repos))}", s)
+    return _svg("0 0 400 176", f"{name}: {count(len(repos))}", s)
 
 
 PIXELS = ("..OOOOOO.......", "..OaaaaaO......", ".OOOOOOOOOOOOO.", ".OwwwwwwwwwwwO.", ".OwggggwwwwwwO.",
@@ -123,9 +128,9 @@ def _pixel(name, colors, repos, dark):
                 s += f'<rect x="{42 + x * 9}" y="{8 + y * 9}" width="{(end - x) * 9}" height="9" fill="{ink[row[x]]}"/>'
             x = end
     s += (f'<text x="110" y="160" {MONO} font-size="17" font-weight="700" fill="{text}" text-anchor="middle">'
-          f'{escape(fit(name, 17, 205))}</text><text x="110" y="179" {MONO} font-size="12.5" fill="{soft}" '
-          f'text-anchor="middle">{_count(len(repos))}</text>')
-    return _svg("0 0 220 190", f"{name}: {_count(len(repos))}", s, ' shape-rendering="crispEdges"')
+          f'{escape(fit(name, 17, 205, mono=True))}</text><text x="110" y="179" {MONO} font-size="12.5" fill="{soft}" '
+          f'text-anchor="middle">{count(len(repos))}</text>')
+    return _svg("0 0 220 190", f"{name}: {count(len(repos))}", s, ' shape-rendering="crispEdges"')
 
 
 def folder(style, name, color, repos, dark):

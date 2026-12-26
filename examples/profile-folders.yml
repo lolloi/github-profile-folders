@@ -4,10 +4,10 @@ on:
   schedule:
     - cron: "17 5 * * *"
   push:
-    branches: [main]
     paths: [folders.toml]
 permissions:
   contents: write
+concurrency: profile-folders
 jobs:
   folders:
     runs-on: ubuntu-latest
