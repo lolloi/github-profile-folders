@@ -1,0 +1,16 @@
+style = "folders"   # or "cards", or "pixel"
+
+[[folder]]
+name = "Apps"
+color = "orange"
+repos = ["tiny-timer", "menu-*"]   # exact names, or * for "anything"
+
+[[folder]]
+name = "School"
+color = "blue"
+topics = ["school"]                # every repository with this GitHub topic
+
+[[folder]]
+name = "Rust things"
+color = "green"
+languages = ["Rust"]

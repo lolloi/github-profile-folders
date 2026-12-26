@@ -1,0 +1,30 @@
+name: GitHub Profile Folders
+description: Show your repositories in folders on your GitHub profile
+author: lolloi
+branding:
+  icon: folder
+  color: blue
+inputs:
+  config:
+    description: Settings file in your profile repository
+    default: folders.toml
+  token:
+    description: Used to read your public repositories
+    default: ${{ github.token }}
+runs:
+  using: composite
+  steps:
+    - name: Draw the folders
+      shell: bash
+      env:
+        GITHUB_TOKEN: ${{ inputs.token }}
+        CONFIG: ${{ inputs.config }}
+      run: python3 "$GITHUB_ACTION_PATH/folders.py" --config "$CONFIG"
+    - name: Save them
+      shell: bash
+      run: |
+        git add README.md profile-folders
+        if git diff --cached --quiet; then echo "Nothing changed."; exit 0; fi
+        git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+          commit -m "Update profile folders"
+        git push

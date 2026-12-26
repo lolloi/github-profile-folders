@@ -1,0 +1,16 @@
+name: Profile folders
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 5 * * *"
+  push:
+    branches: [main]
+    paths: [folders.toml]
+permissions:
+  contents: write
+jobs:
+  folders:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: lolloi/github-profile-folders@v1
