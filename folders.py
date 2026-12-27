@@ -30,7 +30,7 @@ import suggest
 START, END = "<!-- profile-folders:start -->", "<!-- profile-folders:end -->"
 OUT = "profile-folders"
 MADE = "<!-- made by github-profile-folders -->"
-RULES = ("repos", "topics", "languages")
+RULES = ("repos", "topics", "languages", "about")
 SETTINGS = {"name", "color", "folder", *RULES}
 DEPTH = 4   # a folder page has headings # to ####
 
@@ -92,7 +92,7 @@ def _read_folder(item, above, color, position):
     if inside and len(path) >= DEPTH:
         raise Problem(f'Folder "{label}" is {DEPTH} levels deep: it cannot have folders inside.')
     if not inside and not any(rules.values()):
-        raise Problem(f'Folder "{label}" is empty: give it repos, topics or languages.')
+        raise Problem(f'Folder "{label}" is empty: give it repos, topics, languages or about.')
     children = [_read_folder(sub, path, color, f'Folder number {i + 1} inside "{label}"')
                 for i, sub in enumerate(inside)]
     return {"name": name, "color": color, **rules, "folders": children}
@@ -161,10 +161,12 @@ def sort_into(folders, repos, quiet=()):
             if repo["name"] in taken:   # a folder beside this one, earlier in the file, has it
                 continue
             name = repo["name"].lower()
+            said = set(suggest.words(repo["description"]))
             exact = name in folder["repos"]
             ruled = (any(fnmatchcase(name, pattern) for pattern in folder["repos"])
                      or set(folder["topics"]) & {t.lower() for t in repo["topics"]}
-                     or (repo["language"] and repo["language"].lower() in folder["languages"]))
+                     or (repo["language"] and repo["language"].lower() in folder["languages"])
+                     or any(wanted and wanted <= said for wanted in map(set, map(suggest.words, folder["about"]))))
             if exact or (ruled and not repo["fork"] and name not in quiet):
                 matched.append(repo)
         for wanted in folder["repos"]:

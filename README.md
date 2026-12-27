@@ -43,9 +43,11 @@ jobs:
 **2.** Open the **Actions** tab, choose **Profile folders** and press **Run workflow**.
 
 That's it. The first run looks at your public repositories and proposes the folders: repositories
-that share a topic, families of names (`menu-*`), then languages. It writes them to `folders.toml`
-and puts the folders at the end of your README. After that it runs every day, so new repositories
-find their folder on their own.
+that share a topic, families of names (`menu-*`), then languages. A repository with no topics is
+read by its description: if it says "game" it joins the folder of the `game` topic, and three
+descriptions that share a word make a folder of their own. It writes the folders to `folders.toml`
+and puts them at the end of your README. After that it runs every day, so new repositories find
+their folder on their own.
 
 To put the folders somewhere else in your README, add these two lines there:
 
@@ -89,6 +91,7 @@ languages = ["Rust"]
 | `repos` | Repository names; `*` matches anything (`"menu-*"`) |
 | `topics` | Every repository with one of these GitHub topics |
 | `languages` | Every repository whose main language is one of these |
+| `about` | Every repository whose description has one of these words (`"game"` also finds "games") |
 | `[[folder.folder]]` | A folder inside the folder above it, up to four levels deep |
 
 - A repository can be in more than one folder. Inside one folder it shows once: in the deepest

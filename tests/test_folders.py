@@ -72,6 +72,15 @@ class Sorting(Base):
         filled, _ = f.sort_into(f.load_config(self.root / "folders.toml")[1], [repo("Me"), repo("xy")], quiet=["me"])
         self.assertEqual([[r["name"] for r in node["all"]] for node in filled], [["xy"], ["Me", "xy"]])
 
+    def test_about_reads_the_description(self):
+        repos = [repo("a", description="A CLI for things"), repo("b", description="Two little games."),
+                 repo("c", description="Not a climate game engine"), repo("d", description="see https://cli.example/games")]
+        self.config('[[folder]]\nname = "X"\nabout = ["cli", "Game engines"]')
+        filled, _ = self.fill(repos)
+        self.assertEqual([r["name"] for r in filled[0]["all"]], ["a", "c"])   # whole words; every word of an entry
+        self.config('[[folder]]\nname = "X"\nabout = ["game", "!!"]')
+        self.assertEqual([r["name"] for r in self.fill(repos)[0][0]["all"]], ["b", "c"])
+
     def test_no_language_never_matches(self):
         got, _ = self.names('languages = [""]\nrepos = ["x"]', [repo("x"), repo("none", language=None)])
         self.assertEqual(got, ["x"])
@@ -335,6 +344,31 @@ class Suggesting(Base):
         self.assertEqual(got, {"CLI": ["a", "b"], "Menu": ["menu-x", "menu_y"], "Rust": ["one", "two"]})
         self.assertIn("# Not in any folder yet: none, solo\n", text)
         self.assertIn('repos = ["menu-*", "menu_*"]', text)
+
+    def test_without_topics_the_description_is_read_before_the_language(self):
+        repos = [repo("a", "Go", description="A small game"), repo("b", description="Games for the terminal"),
+                 repo("c", "C", description="My GAMES, see https://x.dev/tool"), repo("d", description="A tool"),
+                 repo("e", description="Another tool"), repo("f", topics=["x"], description="game with a topic"),
+                 repo("g", topics=["y"], description="the tool"), repo("h", topics=["y"], description="the tool")]
+        got, text = self.folders(repos)
+        self.assertEqual(got["Games"], ["a", "b", "c", "f"])   # found without topics; the rule then takes f too
+        self.assertIn('about = ["games"]', text)
+        self.assertNotIn("Tool", got)   # says nothing about a repository
+        self.assertNotIn("Https", got)
+        self.assertEqual(got["Python"], ["b", "d", "e", "f", "g", "h"])
+
+    def test_a_shared_topic_wins_over_a_shared_word_and_words_leave_room(self):
+        repos = [repo("a", topics=["web-app"]), repo("b", topics=["web-app"]), repo("c", topics=["web-app"]),
+                 repo("d", None, description="web app"), repo("e", None, description="Web apps!"),
+                 repo("f", None, description="an app for the web"), repo("g", None, description="web"),
+                 *(repo(f"go{i}", "Go") for i in range(5))]
+        got, text = self.folders(repos)
+        self.assertEqual(got, {"Web app": ["a", "b", "c", "d", "e", "f"],   # one folder, not two with one name
+                               "Go": [f"go{i}" for i in range(5)]})
+        self.assertIn('topics = ["web-app"]\nabout = ["web app"]\n', text)
+        self.assertIn("# Not in any folder yet: g\n", text)
+        many = [repo(f"r{w}{i}", None, description=f"word{w}") for w in range(6) for i in range(3)]
+        self.assertEqual(len(self.folders(many)[0]), suggest.ABOUT)
 
     def test_forks_archived_and_the_profile_repository_are_left_out(self):
         repos = [repo("Me"), repo(".github"), repo("f", fork=True), repo("old", archived=True), repo("real")]
